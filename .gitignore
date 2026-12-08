@@ -1,4 +1,4 @@
-# Python bytecode
+# Python bytecode and caches
 __pycache__/
 *.py[cod]
 *$py.class
@@ -7,13 +7,16 @@ __pycache__/
 .venv/
 venv/
 env/
+ENV/
 
-# Distribution / packaging
+# Python distribution and Android build artifacts
 build/
 dist/
 *.egg-info/
 .eggs/
 .dist/
+.buildozer/
+bin/
 
 # Editor / IDE
 .vscode/
@@ -32,22 +35,26 @@ Thumbs.db
 *.tmp
 *.temp
 *.bak
-*.swp
-*.swo
+.kivy/
 
 # Test and coverage
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
+coverage.xml
 
 # Local project data
 assets/output/
 output/
 tmp/
 temp/
-*.png
-*.jpg
-*.jpeg
+/PICRYPT_stego*.png
+/PICRYPT_stego*.jpg
+/PICRYPT_stego*.jpeg
+/PICRYPT_stego*.pdf
+/PICRYPT_stego*.mp4
+/*.picrypt
 !assets/.gitkeep
 
 # Local secrets and environment files
@@ -57,3 +64,5 @@ temp/
 *.pem
 *.key
 *.crt
+*.p12
+*.pfx

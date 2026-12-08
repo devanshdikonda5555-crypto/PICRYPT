@@ -1,297 +1,270 @@
-# PICRYPT
+# PICRYPT – Secure Image Steganography
 
-## Project description
-PICRYPT is a secure-message application that hides encrypted secret text inside digital images using a combination of AES-256 encryption and LSB image steganography. The system is designed as a semester project focused on secure communication, image-based concealment, and practical Python application development.
+PICRYPT is a Python desktop application for encrypting a secret message and concealing its encrypted payload in a carrier file. The Kivy interface supports PNG, JPEG, PDF, and MP4 carriers on desktop. The repository also contains a service API for authenticated encryption of arbitrary binary files.
 
-## Objective
-The main objective of PICRYPT is to allow a user to:
-- select a cover image,
-- enter a secret message and password,
-- encrypt the message with AES-256,
-- hide the encrypted payload inside an image using LSB steganography,
-- later extract and decrypt the hidden content using the correct password.
+The project separates the graphical interface, cryptographic operations, carrier-specific steganography, and service orchestration. Windows desktop use with Python 3.11 (64-bit) is the currently verified configuration.
+
+## Problem statement
+
+Encryption protects message contents but does not hide that a protected message exists. Steganography can conceal data within an ordinary-looking carrier, but hiding data alone does not protect its contents if discovered. PICRYPT combines both ideas so a user can encrypt a message before embedding it in a carrier.
+
+## Proposed solution
+
+For GUI message encryption, PICRYPT derives an AES-256 key from the supplied password and a random salt, encrypts the message, serializes the payload, and passes it to the selected carrier service. The corresponding decrypt action extracts and parses the payload before decrypting it.
+
+The separate binary-file service uses an authenticated AES-GCM container and scrypt key derivation. It is available through Python service functions; it is not currently a workflow in the Kivy screens.
+
+## Key features
+
+- Kivy Home, Encrypt, and Decrypt screens.
+- Message encryption and extraction for PNG, JPEG, PDF, and MP4 carriers on desktop.
+- RGB least-significant-bit embedding for PNG images.
+- Coefficient-domain embedding for JPEG, content-stream embedding for PDF, and frame-domain DCT/QIM embedding for MP4.
+- Message payload serialization, capacity checks, input validation, and output-file handling.
+- Decrypted messages can be displayed and copied from the GUI.
+- Separate binary-file encryption services that preserve the original filename inside an authenticated `.picrypt` container.
+- Android-specific document selection and export code, with PNG and PDF exposed by the Android format selector.
+- Automated unit, integration, service, and GUI-dispatch tests.
 
 ## Technology stack
-- Python 3.8+
-- Kivy
-- Pillow
-- PyCryptodome
-- VS Code
-- PyInstaller for future Windows packaging
-- Buildozer for future Android packaging
 
-## Current development status
-Phases 1-5 are implemented. The project provides AES-256-CBC encryption/decryption, SHA-256 key derivation from `password + salt`, random 16-byte salt and IV generation, PKCS7 padding, PICRYPT payload serialization/parsing, RGB LSB embedding/extraction, capacity validation, safe output handling, the service integration layer, and a functional Kivy GUI for encryption and decryption.
+- Python 3.11 (64-bit; verified in the current environment)
+- Kivy for the desktop GUI
+- PyCryptodome for AES and scrypt
+- Pillow for image handling
+- `jpeglib` for JPEG coefficient access
+- NumPy and PyAV for MP4 frame processing
+- `pypdf` for PDF handling
+- PyMuPDF for PDF test rendering
+- pytest for automated tests
+- Buildozer configuration and a separate Android requirements file for packaging preparation
 
-## Planned architecture
-The project uses a modular layout:
-- `main.py` for the application entry point
-- `ui/` for Kivy screens and interface logic
-- `crypto/` for encryption and key management modules
-- `steganography/` for LSB embedding and extraction logic
-- `utils/` for validation, constants, and payload helpers
-- `picrypt/` for high-level crypto and steganography integration services
-- `ui/` for Kivy home, encryption, decryption, and file chooser screens
-- `tests/` for unit, integration, and service tests
+## Project architecture
 
-## Installation
-1. Open a terminal in the project folder.
-2. Create a virtual environment:
+```text
+Kivy screens (ui/)
+        |
+Format selection and dispatch (ui/format_support.py)
+        |
+Carrier services (picrypt/)
+        |
+Crypto and payload handling (crypto/, utils/)
+        |
+Carrier embedding/extraction (steganography/)
+```
 
-   ```bash
-   python -m venv .venv
-   ```
+The message workflow uses `crypto/aes_crypto.py` and the versioned payload helpers in `utils/`. The carrier backend embeds or extracts that payload. The separate `crypto/file_crypto.py` and `picrypt/file_service.py` modules implement binary-file encryption and decryption.
 
-3. Activate the virtual environment:
+### Folder structure
 
-   On Windows:
-   ```bash
-   .venv\Scripts\activate
-   ```
+```text
+PICRYPT/
+├── assets/
+│   └── .gitkeep
+├── crypto/
+│   ├── aes_crypto.py
+│   └── file_crypto.py
+├── picrypt/
+│   ├── __init__.py
+│   ├── file_service.py
+│   ├── jpeg_service.py
+│   ├── mp4_service.py
+│   ├── pdf_service.py
+│   └── service.py
+├── steganography/
+│   ├── __init__.py
+│   ├── jpeg.py
+│   ├── lsb.py
+│   ├── mp4.py
+│   └── pdf.py
+├── tests/
+│   ├── __init__.py
+│   ├── test_crypto.py
+│   ├── test_file_service.py
+│   ├── test_gui_integration.py
+│   ├── test_integration.py
+│   ├── test_jpeg_service.py
+│   ├── test_lsb.py
+│   ├── test_mp4_service.py
+│   ├── test_pdf_service.py
+│   └── test_service.py
+├── ui/
+│   ├── __init__.py
+│   ├── android_storage.py
+│   ├── decrypt_screen.py
+│   ├── dialogs.py
+│   ├── encrypt_screen.py
+│   ├── format_support.py
+│   ├── main_screen.py
+│   └── theme.py
+├── utils/
+│   ├── __init__.py
+│   ├── constants.py
+│   ├── payload.py
+│   └── validation.py
+├── .gitignore
+├── buildozer.spec
+├── keyboard_test.py
+├── main.py
+├── requirements-android.txt
+├── requirements.txt
+└── README.md
+```
 
-   On macOS/Linux:
-   ```bash
-   source .venv/bin/activate
-   ```
+## System requirements
 
-4. Install the required dependencies:
+- Windows desktop for the currently verified setup
+- Python 3.11, 64-bit
+- Git
+- pip (included with the standard Python installation)
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+The desktop dependencies are listed in `requirements.txt`. Android packaging uses the separate `requirements-android.txt`; the Android configuration is not a verified APK release.
 
-## Running the application
-After installing dependencies, run:
+## Installation and environment setup
 
-```bash
+### 1. Clone the repository
+
+After the public repository has been created under the owner's GitHub account, clone it in PowerShell and move into the project directory:
+
+```powershell
+git clone https://github.com/devanshdikonda5555-crypto/PICRYPT.git
+cd PICRYPT
+```
+
+### 2. Create a virtual environment
+
+```powershell
+python -m venv .venv
+```
+
+### 3. Activate the virtual environment
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks script activation, activation is optional. Run each Python command through the environment executable instead:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip --version
+```
+
+### 4. Upgrade pip
+
+With the environment activated:
+
+```powershell
+python -m pip install --upgrade pip
+```
+
+Without activation:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+```
+
+### 5. Install dependencies
+
+With the environment activated:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Without activation:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### 6. Verify dependencies
+
+```powershell
+python -m pip check
+```
+
+When using the direct-executable alternative, run `.\.venv\Scripts\python.exe -m pip check`.
+
+## Launch the application
+
+From the project root, with the virtual environment activated:
+
+```powershell
 python main.py
 ```
 
-## Android packaging
+Or launch directly without activating the environment:
 
-The desktop dependency set in `requirements.txt` is intentionally unchanged.
-The initial Android dependency set is maintained separately in
-`requirements-android.txt` and is mirrored by `buildozer.spec`. It contains
-only Kivy, Pillow, PyCryptodome, and pypdf; test dependencies, `jpeglib`,
-NumPy, PyMuPDF, PyAV, and FFmpeg are excluded from this first APK.
-
-This configuration is packaging preparation only; do not start a build until
-the Android toolchain is configured. On Android, `ui/format_support.py` lazily
-leaves out the optional `jpeglib` and `av` services. The Android GUI exposes
-PNG and PDF only and explicitly marks JPEG and MP4 as unavailable until their
-native services are supported. Desktop startup and the desktop JPEG and MP4
-paths remain unchanged.
-
-Desktop uses `FileChooserListView` and filesystem paths as before. Android uses
-the Storage Access Framework document picker, copies selected PNG/PDF content
-URIs into an app-private cache file before service processing, and keeps
-generated output in that cache until the user exports it with
-`ACTION_CREATE_DOCUMENT`. No Android storage permission is added; broad legacy
-storage permissions are not a safe substitute for the document picker on
-modern Android.
-
-## Development roadmap
-- Completed: project structure and dependency setup
-- Completed: AES-256-CBC encryption/decryption module
-- Completed: PICRYPT payload format and metadata handling
-- Completed: RGB LSB embedding/extraction and capacity validation
-- Completed: crypto and steganography integration tests
-- Completed: Phase 4 service/integration layer and safe output handling
-- Completed: Phase 5 Kivy GUI with encryption, decryption, previews, navigation, and save/download handling
-- In progress: initial Android packaging configuration and GUI integration
-- Future: native Android JPEG and MP4 carrier services
-
-## Kivy GUI
-
-Run the application with:
-
-```bash
-python main.py
+```powershell
+.\.venv\Scripts\python.exe main.py
 ```
 
-The GUI provides Home, Encrypt, and Decrypt screens. The Encrypt screen lets the user choose a PNG, JPG, or JPEG cover image, enter a message and password, generate a stego image through `encrypt_image`, preview the result, and save a copy through the `DOWNLOAD / SAVE IMAGE` action. Saving does not re-encrypt the message.
+`main.py` starts the Kivy application on its Home screen. Close the application window to exit.
 
-The Decrypt screen lets the user choose a stego image, enter the password, call `decrypt_image`, display the recovered message, and copy it to the clipboard. User-facing validation and service errors are shown as short status messages; passwords and keys are never displayed or logged.
+## Application usage
 
-The GUI is a presentation layer only. AES, payload serialization, and LSB operations remain in their existing modules behind the service API. PNG is preferred for steganographic output because JPEG compression can damage embedded LSB data.
+### Encrypt a message
 
-## Service Layer
+1. Choose **Encrypt Message** on the Home screen.
+2. Select a carrier format and choose a source file.
+3. Enter the message and a password.
+4. Choose **Encrypt**. The resulting carrier can be previewed where applicable and saved with the **Download / Save** action.
 
-The Phase 4 service layer in `picrypt/service.py` gives a future GUI simple high-level operations without exposing crypto, payload, or LSB internals:
+### Decrypt a message
+
+1. Choose **Decrypt Message**.
+2. Select the carrier format and the PICRYPT output file.
+3. Enter the password and choose **Decrypt**.
+4. The recovered message appears in the result area and can be copied.
+
+On desktop, the format selector supports PNG, JPEG, PDF, and MP4. On Android, the configured UI offers PNG and PDF only. The standalone binary-file service can be called from Python:
 
 ```python
-from picrypt.service import decrypt_image, encrypt_image
+from picrypt.file_service import decrypt_file, encrypt_file
 
-stego_path = encrypt_image(
-      input_image="cover.png",
-      output_image="PICRYPT_stego.png",
-      message="Secret message",
-      password="StrongPassword123!",
-)
-
-message = decrypt_image(stego_path, "StrongPassword123!")
+encrypted_path = encrypt_file("document.pdf", password="your password")
+restored_path = decrypt_file(encrypted_path, password="your password")
 ```
 
-`encrypt_image` validates the cover image, message, password, output path, and capacity. It writes the stego image through a temporary file and only replaces the requested output after embedding and saving succeed. It returns the actual output `Path`, which can later be connected to a GUI Download/Save Image action.
+## Testing and verification
 
-`decrypt_image` extracts the PICRYPT payload, validates its header and length, and delegates decryption to the existing AES module. Wrong passwords and corrupted data produce controlled errors instead of returning unverified plaintext.
+Run the test suite from the repository root with the project environment active:
 
-PNG is preferred for steganographic output because it is lossless. JPEG compression can damage LSB-embedded data; JPEG can be used as a cover-image input, but it is not a safe lossless steganographic output format.
-
-## Cryptography Design
-
-PICRYPT uses a password-based AES-256 encryption workflow for the cryptography phase. The crypto engine is integrated with the RGB LSB steganography engine and exposed to the Kivy GUI through the service layer.
-
-### 1. Password
-The user supplies a plaintext password for encryption and decryption. The password is never stored in the payload and never written into the image.
-
-### 2. Random salt
-A random 16-byte salt is generated for every encryption operation using a cryptographically secure random source. This salt is included in the serialized payload so the same password can derive the same AES key during decryption.
-
-### 3. SHA-256 key derivation
-The project specification requires the design:
-
-Password + Salt
-      ↓
-SHA-256
-      ↓
-32-byte AES-256 key
-
-The key is derived as:
-
-```python
-key = sha256(password_bytes + salt).digest()
+```powershell
+python -m pytest -q
 ```
 
-This produces exactly 32 bytes, which is suitable for AES-256.
+The same test command without environment activation is:
 
-### 4. AES-256
-AES-256 provides confidentiality for the message. The project uses the AES cipher from PyCryptodome.
-
-### 5. CBC mode
-The encryption mode is AES-256-CBC. CBC requires a random IV and uses PKCS7 padding so that the message length fits the block size.
-
-### 6. Random IV
-A random 16-byte IV is generated for each encryption to provide unique ciphertext for the same plaintext under the same password.
-
-### 7. PKCS7 padding
-Before encryption, the plaintext is padded using PKCS7. After decryption, the padding is removed after successful validation.
-
-### 8. Payload structure
-The encrypted payload is a binary format used by the LSB embedding engine:
-
-```text
-Password + Salt
-      ↓
-SHA-256
-      ↓
-32-byte AES-256 Key
-      ↓
-AES-256-CBC + IV
-      ↓
-Ciphertext
-      ↓
-PICRYPT Payload
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The payload contains:
-- magic header: PICRYPT
-- version
-- salt
-- IV
-- ciphertext length
-- ciphertext
+The current project environment was verified with Python 3.11.0 (64-bit). `pip check` reported no broken requirements, and the complete suite passed: **108 passed**. The Kivy application also reached its main event loop when launched with `python main.py`.
 
-The payload does not contain the plaintext password, the plaintext message, or the AES key.
+## Current limitations
 
-### 9. Decryption process
-During decryption:
-1. Load the PICRYPT payload.
-2. Validate the magic header and version.
-3. Recover the salt and IV.
-4. Re-derive the same SHA-256 key from the entered password + salt.
-5. Decrypt the ciphertext using AES-256-CBC.
-6. Remove PKCS7 padding.
-7. Decode the plaintext UTF-8 message.
+- The GUI message-encryption path uses AES-256-CBC with a key derived as `SHA-256(password_bytes + salt)`. This is not a deliberately slow password KDF, and CBC does not authenticate the encrypted message. Do not treat this message workflow as providing cryptographic integrity or as a substitute for a reviewed secure-messaging system.
+- The binary-file service is separate from the GUI. It uses AES-GCM with scrypt and authenticates its container; its security properties should not be confused with the GUI message workflow.
+- PNG LSB data can be lost when an image is recompressed or transformed. PDF content streams may be changed by editors or optimizers. MP4 embedding is limited to 4 KiB and is designed around the project’s own encode pipeline; arbitrary transcoding, resizing, cropping, and codec changes are unsupported. PDF payloads are limited to 64 KiB.
+- The Android files are packaging and UI preparation, not evidence of a built or verified Android package. Windows executable packaging is also not included.
+- Only the Windows Python 3.11 (64-bit) environment described above has been verified for this release.
+- `requirements.txt` does not pin package versions, so a future install may resolve newer dependency versions than the environment used for this verification.
+- No software license file is included. A public GitHub repository does not, by itself, grant permission to reuse or redistribute the project.
 
-If the password is wrong or the ciphertext is corrupted, the code raises a clear decryption error instead of returning partial plaintext.
+## Future enhancements
 
-> The LSB module embeds and extracts the encrypted payload; it does not perform encryption or decryption.
+- Migrate GUI message encryption to authenticated encryption and a dedicated password-based KDF, with a versioned payload migration plan.
+- Build and validate Android and Windows packages on their target platforms.
+- Add carrier robustness and compatibility tests for media that has passed through external editors or encoders.
+- Pin a tested dependency set or add a lockfile for more repeatable installations.
+- Integrate the binary-file service into a user-facing workflow if that is desired.
+- Select and add a software license only with the project owner's approval.
 
-## LSB Steganography
+## Author
 
-Phase 3 adds the steganographic layer to the encrypted PICRYPT payload. This phase does not replace the cryptography module; it works with the serialized payload created by Phase 2.
+Developed and maintained by **[Devansh Dikonda](https://github.com/devanshdikonda5555-crypto)**.
 
-### What LSB means
-LSB means Least Significant Bit. In an RGB image, each color channel stores 8 bits of information. By changing only the least significant bit of each channel, the image appearance remains visually nearly identical while hidden data is encoded.
+**Repository:** [devanshdikonda5555-crypto/PICRYPT](https://github.com/devanshdikonda5555-crypto/PICRYPT)
 
-### Why RGB channels are used
-The RGB image format is a natural place for simple LSB embedding because each pixel contains three channels: red, green, and blue. The module processes each channel in a deterministic order and modifies only the final bit of each channel value.
-
-### How embedding works
-The encrypted PICRYPT payload is treated as opaque binary data. Each byte is converted into 8 bits and then written into the LSB of successive RGB channels.
-
-```text
-Encrypted PICRYPT Payload
-        ↓
-Binary Bits
-        ↓
-RGB Image LSBs
-        ↓
-Stego Image
-```
-
-### How extraction works
-The stego image is read in the same deterministic pixel/channel order. The least significant bits are recovered and reassembled into bytes, then parsed as a PICRYPT payload.
-
-```text
-Stego Image
-        ↓
-RGB LSB Extraction
-        ↓
-PICRYPT Payload
-        ↓
-AES Decryption
-```
-
-### Capacity calculation
-For an RGB image using one bit per channel, the theoretical capacity is:
-
-```text
-capacity_bits = width × height × 3
-capacity_bytes = capacity_bits // 8
-```
-
-Before embedding, the module checks whether the serialized payload fits inside the available capacity. If the payload is too large, the operation is rejected and the stego image is not partially written.
-
-### Image format guidance
-PNG is preferred for steganographic output because it is lossless and preserves the embedded LSB data. JPEG compression can alter pixel channel values and damage or destroy the embedded payload. JPEG may be used as a cover-image input, but JPEG is not a safe lossless steganographic output format; save the generated stego image as PNG.
-
-### Difference between encryption and steganography
-- Encryption makes the message unreadable.
-- Steganography hides the existence of the message.
-
-PICRYPT combines both layers: the message is encrypted first, and then the encrypted payload is hidden inside the image.
-
-> Phase 3 performs steganographic embedding and extraction only. AES encryption/decryption remains in the cryptography module.
-
-## Notes
-This project intentionally follows the required design for the semester assignment:
-- AES-256 for message confidentiality
-- SHA-256 for password-based key derivation
-- random salt and IV
-- encrypted payload serialization
-- LSB steganography for hidden payload embedding
-- secure validation and graceful error handling
-
-This repository keeps AES, payload serialization, LSB steganography, service orchestration, and GUI presentation in separate modules. Windows executable packaging and Android packaging are not implemented.
-
-## Developer
-
-**PICRYPT — Secure Message & Image Steganography System**
-
-Developed by **Sanskar Sandip Rewale**
-
-GitHub: [@Sanskar-sr20](https://github.com/Sanskar-sr20)
-
-© 2026 Sanskar Rewale
+Copyright © 2026 Devansh Dikonda. Sanskar Rewale authorized use of his laptop and GitHub account during development; existing commits retain their original Git attribution.
